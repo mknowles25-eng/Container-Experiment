@@ -1,0 +1,193 @@
+---
+title: "Container Nursery Experiment"
+author: "Myra Knowles"
+date: "2026-02-09"
+output: html_document
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r - Visualizing Container Nursery Data}
+library(readr)
+library(tidyverse)
+library(readxl)
+cleandata <- X12826DataCleaningCheck
+clean <- read_csv("csv files/recleanedNurseryContainerExperimentData.csv")
+str(clean)
+
+#2/17/26 coding: All Monitoring Session NAs are removed from raw csv data so no need for new data environment (clean1)
+#clean1 <- clean[!is.na(clean$`Monitoring Session`), ]
+ID <- clean$`Propagule ID` <- as.factor(clean$`Propagule ID`)
+monitoringsesh <- clean$`Monitoring Session` <- as.numeric(clean$`Monitoring Session`)
+tank <- clean$`Location` <- as.factor(clean$`Location`)
+treatment <- clean$`Treatment` <- as.factor(clean$`Treatment`)
+survivorship <- clean$`Dead/Alive/Dying` <- as.factor(clean$`Dead/Alive/Dying`)
+
+
+str(clean) #There's one cell with NA for monitoring session and treatment so we will just ignore/get rid of that
+
+#2/17/26 Coding---------------------------------------------------
+library(ggplot2)
+
+#This code below isn't working.... DON'T USE
+survivor<- ggplot(clean, aes(x= Monitoring.Session, y=survivorship_count, fill = survivorship))+ 
+  geom_bar(position = "fill", stat = "identity")+
+  #facet_wrap(~Monitoring.Session)+
+  scale_y_continuous(labels = scales::percent)+
+  labs(title = "Survivorship of Three Container Treatments per Monitoring Session",
+       x = "Monitoring Session",
+       y = "Proportion",
+       fill = "Survivorship") +
+  theme_minimal()
+
+#From ChatGPT (still not a fan, but I was stumpedddd)
+survivorship_count <- clean %>% count(clean$Dead.Alive.Dying)
+print(survivorship_count)
+
+survivor <- ggplot(clean, 
+                   aes(x = Monitoring.Session, 
+                       y = survivorship_count, 
+                       fill = survivorship)) +
+  geom_bar(stat = "identity", 
+           position = position_fill())+
+           aes(group = Treatment)+
+  facet_wrap(~Treatment) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(title = "Survivorship of Three Container Treatments per Monitoring Session",
+       x = "Monitoring Session",
+       y = "Proportion",
+       fill = "Survivorship") +
+  theme_minimal()
+survivor
+
+#Adding survivorship_count into the dataframe because it's causing this error: Error in `geom_bar()`:
+#! Problem while computing aesthetics.
+#ℹ Error occurred in the 1st layer.
+#Caused by error in `check_aesthetics()`:
+#! Aesthetics must be either length 1 or the same as the data
+ # (3957).
+#✖ Fix the following mappings: `y`.
+#Run `rlang::last_trace()` to see where the error occurred.
+
+clean_summary <- clean %>%
+  group_by(`Monitoring Session`, `Treatment`, `Dead/Alive/Dying`) %>%
+  summarise(survivorship_count = n(), .groups = "drop")
+
+#This (below) produced something ahhhh!!!  Time to clean up the displays - get rid of NA Treatment, and NA Survivorship, then re-order to D, DY, A
+survivor <- ggplot(clean_summary, 
+                     aes(x = `Monitoring Session`,
+                       y = survivorship_count,
+                       fill = `Dead/Alive/Dying`)) +
+  geom_bar(stat = "identity",
+           position = "fill") +
+  facet_wrap(~ `Treatment`) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(title = "Survivorship of Three Container Treatments per Monitoring Session",
+       x = "Monitoring Session",
+       y = "Proportion",
+       fill = "Survivorship") +
+  theme_minimal()
+
+survivor
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~```````
+clean_summary$Dead.Alive.Dying <- factor(clean_summary$Dead.Alive.Dying, levels = survivorreorder)
+
+orderedsurvivorship <- factor(clean_summary$`Dead/Alive/Dying`, levels = c("D", "DY", "A"))
+
+survivorplots <- clean_summary %>%
+  filter(Treatment %in% c("BB", "CC", "TP")) %>%
+  filter(!is.na(Treatment),!is.na (`Dead/Alive/Dying`)) %>%
+  ggplot(aes(x = `Monitoring Session`,
+             y = survivorship_count,
+             fill = `Dead/Alive/Dying`)) +
+  geom_bar(stat = "identity",
+           position = "fill") +
+  facet_wrap(~ Treatment) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(title = "Survivorship of Three Container Types per Monitoring Session",
+       x = "Monitoring Session",
+       y = "Proportion",
+       fill = "Survivorship") +
+  scale_fill_manual(values = c("D" = "orange3", "DY" = "goldenrod1", "A" = "palegreen"))+
+  theme_minimal()
+
+survivorplots #This works! and is Re-ordered!! Yay!
+# ------------------------------------------------------------------------------------------------
+
+#clean1 <- clean1 %>% mutate(`Dead.Alive.Dying` = recode(`Dead.Alive.Dying`, "D " = "D"))
+#unique(clean1$survivorship)
+
+#2/13/26 edit - Concerning Epicotyl length, I think we will scrap because there is too much variation in epicotyl lengths as plants die and come back to life
+epilength <- clean$`Epicotyl length (cm)` <- as.numeric(clean$`Epicotyl length (cm)`)
+missingepilength <- clean$`Monitoring Session`[is.na(clean$`Epicotyl length (cm)`)]
+print(missingepilength) #Finding all of the sessions where epi length is NA
+missingepilength <- clean %>% 
+  filter(is.na(clean$`Epicotyl length (cm)`) & `Dead/Alive/Dying` == "A")
+unique(missingepilength$`Epicotyl length (cm)`) #checking to make sure only NAs are produced
+unique(missingepilength$`Dead/Alive/Dying`)
+missingepilength <- missingepilength %>%
+  group_by(`Propagule ID`) %>%
+  summarise(length(unique(`Monitoring Session`))) #yay! This shows what I wanted to see - how many plants with their ID per session have missing epi length
+
+#Plotting Prop ID 556
+plot556 <- clean %>% 
+  filter(`Propagule ID`=="556") %>%
+  select(`Monitoring Session`, `Epicotyl length (cm)`) %>%
+  filter(!is.na(`Epicotyl length (cm)`)) %>%
+  ggplot(aes(x=`Monitoring Session`, y =`Epicotyl length (cm)`)) + 
+    geom_point()+
+    geom_line()
+str(plot556)
+
+
+#Plotting epicotyl length for BB treatment
+data <- clean %>%
+  filter(Treatment == "BB") %>%
+  select(`Monitoring Session`,`Epicotyl length (cm)`,`Propagule ID`) %>%
+  filter(!is.na(`Epicotyl length (cm)`)) %>%
+  ggplot(aes(x=`Monitoring Session`, y =`Epicotyl length (cm)`, color = `Propagule ID`)) +
+    geom_point()+
+    geom_line()
+data
+unique(data$`Epicotyl length (cm)`)
+
+#Mission: Visualize survivorship of different treatments
+#         Clean it for survivorship
+#How do we visualizes many individuals over time -
+
+#Visualizing Survivorship by using stacked bar graphs per monitoring session
+
+library(dplyr)
+table(survivorship)
+
+## Not working....
+library(ggplot2)
+survivor<- ggplot(clean1, aes(x= Monitoring.Session, y = count, fill = survivorship))+ 
+  geom_bar(position = "fill", stat = "identity")+
+  #facet_wrap(~Monitoring.Session)+
+  scale_y_continuous(labels = scales::percent)+
+  labs(title = "Survivorship of Three Container Treatments per Monitoring Session",
+       x = "Monitoring Session",
+       y = "Proportion",
+       fill = "Survivorship") +
+  theme_minimal()
+survivor
+
+
+```
+
+
+
+```{r cars}
+summary(cars)
+```
+
+## Including Plots
+
+You can also embed plots, for example:
+
+```{r pressure, echo=FALSE}
+plot(pressure)
+```
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.

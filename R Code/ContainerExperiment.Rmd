@@ -1,0 +1,54 @@
+---
+title: "GRROE Container Experiment"
+author: "Myra Knowles"
+date: "2026-01-05"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+```{r cars}
+summary(cars)
+```
+
+## Including Plots
+
+You can also embed plots, for example:
+
+```{r pressure, echo=FALSE}
+plot(pressure)
+```
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
+
+```{r}
+# Data Organization - Phase 1
+
+# Data will be separated into three sections to denote the NURSERY CONTAINER EXPERIMENT, the OUTPLANT EXPERIMENT,and the BIOMASS EXPERIMENT
+# Since there are numerous monitoring periods, we will eventually need to make continuous 
+# graphs/graphics of data to see change over time (between monitoring periods)
+
+#FIRST, we will clean and organize data for the NURSERY CONTAINER EXPERIMENT (dated between
+#September 2021 and May 2022)
+
+library(readr)
+library(tidyverse)
+library(lubridate)
+
+setwd("C:/Users/Myra Knowles/OneDrive/Desktop/Jobs/GRROE USVI/Container Experiment/R Code/csv files")
+
+nurserycontainerexp = read.csv("E0_ RHMA Container Nursery Experiment Master Data - Organized Data - AJH Edit.csv",
+      col_types = c("text", "numeric", "date", "text", "numeric", "numeric", "text", "text", "text", "numeric", "text", "numeric", "numeric", "numeric", "numeric", "text", "text", "date", "text"))
+
+nurserycontainerexp$Notes <- NULL
+
+```
+
