@@ -1450,4 +1450,9 @@ ggplot(epiavg, aes(x=`Monitoring Session`, y = `Epicotyl length (cm)`, color = `
 
 
 ```
+Connecting to Github
+```{r}
+library(usethis)
+use_git()
+```
 
